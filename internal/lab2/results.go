@@ -111,6 +111,17 @@ func SaveResult(path string, result Result) error {
 	if err := f.SetSheetRow(ResultsSheet, cell, &row); err != nil {
 		return err
 	}
+	columns := len(resultsHeader)
+	for _, existing := range rows {
+		columns = max(columns, len(existing))
+	}
+	lastCell, err := excelize.CoordinatesToCellName(columns, len(rows)+1)
+	if err != nil {
+		return err
+	}
+	if err := f.SetSheetDimension(ResultsSheet, "A1:"+lastCell); err != nil {
+		return err
+	}
 	tmp, err := os.CreateTemp(filepath.Dir(path), ".results-*.xlsx")
 	if err != nil {
 		return err
