@@ -4,12 +4,16 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/test"
+	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+	"github.com/xuri/excelize/v2"
 
 	"github.com/yr3kdvdv/exam-ticket-generator-go/internal/lab2"
 )
@@ -17,15 +21,18 @@ import (
 func TestViewsRender(t *testing.T) {
 	a := test.NewApp()
 	defer a.Quit()
-	a.Settings().SetTheme(&academicTheme{})
-	group := widget.NewSelect([]string{"SI-231", "SI-232"}, nil)
+	a.Settings().SetTheme(&graphiteTheme{})
+	group := widget.NewSelect([]string{"TI-221", "TI-222"}, nil)
 	group.PlaceHolder = "Выберите группу"
-	group.SetSelected("SI-231")
+	group.SetSelected("TI-221")
 	student := widget.NewSelect([]string{"Popescu Ana"}, nil)
 	student.PlaceHolder = "Выберите студента"
 	student.SetSelected("Popescu Ana")
-	generate := widget.NewButton("Сгенерировать билет", nil)
+	generate := widget.NewButtonWithIcon("Сгенерировать билет", theme.NavigateNextIcon(), nil)
 	generate.Importance = widget.HighImportance
+	generate.IconPlacement = widget.ButtonIconTrailingText
+	status := widget.NewLabel("Загружено билетов: 20")
+	status.Wrapping = fyne.TextWrapWord
 
 	views := []struct {
 		name string
@@ -34,19 +41,19 @@ func TestViewsRender(t *testing.T) {
 	}{
 		{
 			name: "selection",
-			size: fyne.NewSize(760, 675),
+			size: fyne.NewSize(1100, 640),
 			view: selectionView(
 				group,
 				student,
 				generate,
-				widget.NewLabel("20 билетов загружено  ·  запись в results.xlsx"),
+				status,
 			),
 		},
 		{
 			name: "result",
-			size: fyne.NewSize(650, 690),
+			size: fyne.NewSize(1100, 640),
 			view: resultView(
-				lab2.Result{Group: "SI-231", Student: lab2.Student{LastName: "Popescu", FirstName: "Ana"}, TicketNumber: 7},
+				lab2.Result{Group: "TI-221", Student: lab2.Student{LastName: "Popescu", FirstName: "Ana"}, TicketNumber: 7},
 				lab2.Ticket{Questions: [3]string{
 					"Explicați etapele analizei cerințelor pentru un sistem informațional.",
 					"Descrieți rolul diagramelor UML în proiectarea sistemului.",
@@ -116,20 +123,92 @@ func TestIssueTicketAndReturn(t *testing.T) {
 	if generate.Disabled() {
 		t.Fatal("valid selection did not enable issuance")
 	}
-	test.Tap(generate)
-	if _, err := os.Stat(filepath.Join(dir, "results.xlsx")); err != nil {
-		t.Fatal(err)
+
+	group.SetSelected("EMPTY")
+	if len(student.Options) != 0 || !student.Disabled() || !generate.Disabled() {
+		t.Fatal("an empty group must clear and disable the student and issue controls")
 	}
-	for _, ticket := range a.Driver().AllWindows() {
-		if strings.HasPrefix(ticket.Title(), "Ваш билет №") {
+	group.SetSelected("TI-221")
+	selected := student.Options[0]
+	student.SetSelected(selected)
+	path := filepath.Join(dir, "results.xlsx")
+
+	readRows := func() [][]string {
+		t.Helper()
+		file, err := excelize.OpenFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer file.Close()
+		rows, err := file.GetRows(lab2.ResultsSheet)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return rows
+	}
+	closeTicket := func(number string) {
+		t.Helper()
+		wantTitle := "Ваш билет № " + number
+		for _, ticket := range a.Driver().AllWindows() {
+			if ticket.Title() != wantTitle {
+				continue
+			}
 			ticket.Canvas().OnTypedKey()(&fyne.KeyEvent{Name: fyne.KeyEscape})
-			for _, open := range a.Driver().AllWindows() {
-				if open == ticket {
-					t.Fatal("Escape did not close the ticket")
-				}
+			if open := a.Driver().AllWindows(); slices.Contains(open, ticket) || !slices.Contains(open, window) {
+				t.Fatal("Escape must close only the ticket window")
 			}
 			return
 		}
+		t.Fatalf("issuing a ticket did not open %q", wantTitle)
 	}
-	t.Fatal("issuing the ticket did not open its window")
+
+	test.Tap(generate)
+	first := readRows()
+	if len(first) != 2 {
+		t.Fatalf("first issuance did not save one row immediately: %v", first)
+	}
+	issued := first[1]
+	if len(issued) != 6 || issued[0] != "TI-221" || strings.Join(issued[1:3], " ") != selected || issued[5] != "нет" {
+		t.Fatalf("unexpected first result: %v", issued)
+	}
+	closeTicket(issued[3])
+
+	// Seed an inconsistent later result so the test distinguishes the first
+	// assignment from the most recent entry.
+	different := 1
+	if issued[3] == "1" {
+		different = 2
+	}
+	if err := lab2.SaveResult(path, lab2.Result{
+		Group:        issued[0],
+		Student:      lab2.Student{LastName: issued[1], FirstName: issued[2]},
+		TicketNumber: different,
+		Repeated:     true,
+		At:           time.Now().Add(time.Minute),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	beforeRepeat := readRows()
+
+	test.Tap(generate)
+	rows := readRows()
+	if len(rows) != 4 || !slices.EqualFunc(rows[:3], beforeRepeat, slices.Equal[[]string]) {
+		t.Fatalf("repeat did not preserve previous results: %v", rows)
+	}
+	repeated := rows[3]
+	if len(repeated) != 6 || !slices.Equal(repeated[:4], issued[:4]) || repeated[5] != "да" {
+		t.Fatalf("repeat did not save the first ticket number: %v", repeated)
+	}
+	closeTicket(issued[3])
+}
+
+func TestMissingInputsDisableIssuance(t *testing.T) {
+	a := test.NewApp()
+	defer a.Quit()
+	window, group, student, generate := buildSelectionWindow(a, t.TempDir())
+	defer window.Close()
+
+	if len(group.Options) != 0 || !student.Disabled() || !generate.Disabled() {
+		t.Fatal("invalid input files must leave issuance disabled")
+	}
 }

@@ -8,65 +8,79 @@ import (
 )
 
 var palette = struct {
-	navy, ink, muted, blue, paper, white, softBlue, field, line, green color.NRGBA
+	background, glow, panel, field, question, border color.NRGBA
+	ink, muted, accent, accentInk, accentSurface     color.NRGBA
+	disabled, success                                color.NRGBA
 }{
-	navy:     rgb(0x202C46),
-	ink:      rgb(0xF0F4FF),
-	muted:    rgb(0xB0BED5),
-	blue:     rgb(0x315BCB),
-	paper:    rgb(0x0D1424),
-	white:    rgb(0x151F33),
-	softBlue: rgb(0x263958),
-	field:    rgb(0x1D2A41),
-	line:     rgb(0x394C6A),
-	green:    rgb(0x7CE6BC),
+	background:    rgb(0x13121C),
+	glow:          rgb(0x3B2257),
+	panel:         rgb(0x201F2C),
+	field:         rgb(0x2A2838),
+	question:      rgb(0x302E3E),
+	border:        rgb(0x615675),
+	ink:           rgb(0xF5F2FC),
+	muted:         rgb(0xC2B8CE),
+	accent:        rgb(0xC18AFF),
+	accentInk:     rgb(0x211331),
+	accentSurface: rgb(0x392B4B),
+	disabled:      rgb(0x3A354A),
+	success:       rgb(0xA1E7B6),
 }
 
 func rgb(hex uint32) color.NRGBA {
 	return color.NRGBA{R: uint8(hex >> 16), G: uint8(hex >> 8), B: uint8(hex), A: 255}
 }
 
-// academicTheme applies the dark palette regardless of system settings.
-type academicTheme struct{}
+type graphiteTheme struct{}
 
-var _ fyne.Theme = (*academicTheme)(nil)
+var _ fyne.Theme = (*graphiteTheme)(nil)
 
-func (*academicTheme) Color(name fyne.ThemeColorName, _ fyne.ThemeVariant) color.Color {
+func (*graphiteTheme) Color(name fyne.ThemeColorName, _ fyne.ThemeVariant) color.Color {
 	switch name {
 	case theme.ColorNameBackground:
-		return palette.paper
+		return palette.background
+	case theme.ColorNameOverlayBackground:
+		return palette.panel
 	case theme.ColorNameForeground:
 		return palette.ink
 	case theme.ColorNamePrimary:
-		return palette.blue
+		return palette.accent
 	case theme.ColorNameForegroundOnPrimary:
-		return palette.ink
+		return palette.accentInk
 	case theme.ColorNameInputBackground:
 		return palette.field
-	case theme.ColorNameButton:
-		return palette.softBlue
-	case theme.ColorNameSeparator:
-		return palette.line
+	case theme.ColorNameButton, theme.ColorNameDisabledButton:
+		return palette.disabled
+	case theme.ColorNameInputBorder, theme.ColorNameSeparator:
+		return palette.border
 	case theme.ColorNamePlaceHolder, theme.ColorNameDisabled:
 		return palette.muted
+	case theme.ColorNameFocus:
+		return palette.accent
 	case theme.ColorNameSuccess:
-		return palette.green
+		return palette.success
 	default:
 		return theme.DefaultTheme().Color(name, theme.VariantDark)
 	}
 }
 
-func (*academicTheme) Font(style fyne.TextStyle) fyne.Resource {
+func (*graphiteTheme) Font(style fyne.TextStyle) fyne.Resource {
 	return theme.DefaultTheme().Font(style)
 }
 
-func (*academicTheme) Icon(name fyne.ThemeIconName) fyne.Resource {
+func (*graphiteTheme) Icon(name fyne.ThemeIconName) fyne.Resource {
 	return theme.DefaultTheme().Icon(name)
 }
 
-func (*academicTheme) Size(name fyne.ThemeSizeName) float32 {
-	if name == theme.SizeNameText {
-		return 15
+func (*graphiteTheme) Size(name fyne.ThemeSizeName) float32 {
+	switch name {
+	case theme.SizeNameText:
+		return 17
+	case theme.SizeNameInputBorder:
+		return 1
+	case theme.SizeNameInputRadius:
+		return 8
+	default:
+		return theme.DefaultTheme().Size(name)
 	}
-	return theme.DefaultTheme().Size(name)
 }

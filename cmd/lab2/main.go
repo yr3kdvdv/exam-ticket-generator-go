@@ -29,14 +29,14 @@ func fileDirectory() string {
 
 func main() {
 	a := app.New()
-	a.Settings().SetTheme(&academicTheme{})
+	a.Settings().SetTheme(&graphiteTheme{})
 	window, _, _, _ := buildSelectionWindow(a, fileDirectory())
 	window.ShowAndRun()
 }
 
 func buildSelectionWindow(a fyne.App, base string) (fyne.Window, *widget.Select, *widget.Select, *widget.Button) {
-	mainWindow := a.NewWindow("Генератор билетов — Лаб 2")
-	mainWindow.Resize(fyne.NewSize(760, 675))
+	mainWindow := a.NewWindow("Экзаменационные билеты")
+	mainWindow.Resize(fyne.NewSize(1100, 640))
 	groups, studentsErr := lab2.LoadStudents(filepath.Join(base, "students.xlsx"))
 	tickets, warnings, ticketsErr := lab2.LoadTickets(filepath.Join(base, "tickets.docx"))
 	for _, warning := range warnings {
@@ -75,7 +75,7 @@ func buildSelectionWindow(a fyne.App, base string) (fyne.Window, *widget.Select,
 	}
 	studentSelect.OnChanged = func(string) { updateButton() }
 
-	status := widget.NewLabel(fmt.Sprintf("%d билетов загружено  ·  запись в results.xlsx", len(tickets)))
+	status := widget.NewLabel(fmt.Sprintf("Загружено билетов: %d", len(tickets)))
 	status.Wrapping = fyne.TextWrapWord
 	if studentsErr != nil {
 		status.SetText(fmt.Sprintf("Ошибка: %v", studentsErr))
@@ -90,8 +90,9 @@ func buildSelectionWindow(a fyne.App, base string) (fyne.Window, *widget.Select,
 	showResult := func(result lab2.Result) {
 		ticket := tickets[result.TicketNumber]
 		resultWindow := a.NewWindow(fmt.Sprintf("Ваш билет № %d", result.TicketNumber))
-		resultWindow.Resize(fyne.NewSize(650, 690))
 		resultWindow.SetContent(resultView(result, ticket, resultWindow.Close))
+		resultWindow.Resize(mainWindow.Canvas().Size())
+		resultWindow.CenterOnScreen()
 		resultWindow.Canvas().SetOnTypedKey(func(key *fyne.KeyEvent) {
 			if key.Name == fyne.KeyEscape {
 				resultWindow.Close()
