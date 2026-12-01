@@ -120,6 +120,9 @@ func TestStudentsAndRepeatHistory(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer f2.Close()
+	if dimension, err := f2.GetSheetDimension(ResultsSheet); err != nil || dimension != "A1:F3" {
+		t.Fatalf("journal used range = %q, %v; want A1:F3", dimension, err)
+	}
 	rows, err := f2.GetRows(ResultsSheet)
 	if err != nil {
 		t.Fatal(err)

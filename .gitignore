@@ -5,3 +5,4 @@ results.xlsx
 .results-*.xlsx
 *.inspect.ndjson
 .DS_Store
+/cmd/lab2/ui/node_modules/

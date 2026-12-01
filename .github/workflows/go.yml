@@ -8,13 +8,13 @@ on:
 jobs:
   test:
     runs-on: ubuntu-24.04
+    env:
+      CGO_ENABLED: 0
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-go@v7.0.0
         with:
           go-version-file: go.mod
-      - name: GUI build dependencies
-        run: sudo apt-get update && sudo apt-get install -y libgl1-mesa-dev xorg-dev libwayland-dev libxkbcommon-dev
       - name: Format
         run: test -z "$(gofmt -l .)"
       - name: Test
@@ -22,31 +22,82 @@ jobs:
       - name: Vet
         run: go vet ./...
 
+  test-aurora-ui:
+    runs-on: ubuntu-24.04
+    env:
+      CGO_ENABLED: 0
+      LAB2_BROWSER_TESTS: 1
+      LAB2_BROWSER_CHANNEL: chrome
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-go@v7.0.0
+        with:
+          go-version-file: go.mod
+      - name: Install browser test dependencies
+        run: npm ci --prefix cmd/lab2/ui
+      - name: Exercise the Aurora interface with real Excel and Word files
+        run: go test -count=1 -v ./cmd/lab2 -run '^TestAuroraBrowser$'
+
   test-windows-core:
     runs-on: windows-2025
+    env:
+      CGO_ENABLED: 0
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-go@v7.0.0
         with:
           go-version-file: go.mod
       - name: Test Lab 1 and Lab 2 core
-        run: go test . ./internal/lab2
+        run: go test . ./internal/lab2 ./cmd/lab2
 
   build-windows-gui:
-    runs-on: ubuntu-24.04
+    runs-on: windows-2025
+    env:
+      GOOS: windows
+      GOARCH: amd64
+      CGO_ENABLED: 1
+      CC: gcc
+      CXX: g++
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-go@v7.0.0
         with:
           go-version-file: go.mod
-      - name: Install MinGW
-        run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-x86-64
       - name: Build Windows GUI
+        shell: pwsh
         run: |
-          mkdir -p dist/lab2-windows-amd64
-          GOOS=windows GOARCH=amd64 CGO_ENABLED=1 CC=x86_64-w64-mingw32-gcc go build -ldflags="-H windowsgui" -o dist/lab2-windows-amd64/ticket-generator-gui.exe ./cmd/lab2
-          cp students.xlsx tickets.docx dist/lab2-windows-amd64/
+          $bundle = New-Item -ItemType Directory -Force dist/lab2-windows-amd64
+          go build -ldflags="-H windowsgui" -o "$bundle/ticket-generator-gui.exe" ./cmd/lab2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item students.xlsx, tickets.docx $bundle
+          $licenses = New-Item -ItemType Directory -Force "$bundle/licenses"
+          Copy-Item cmd/lab2/ui/fonts/*-OFL.txt $licenses
+          $webview = go list -m -f '{{.Dir}}' github.com/webview/webview_go
+          Copy-Item "$webview/LICENSE" "$licenses/WebView-MIT.txt"
+          Copy-Item "$webview/libs/mswebview2/LICENSE" "$licenses/WebView2-LICENSE.txt"
+      - name: Verify that the WebView2 window opens
+        shell: pwsh
+        run: |
+          $bundle = Resolve-Path dist/lab2-windows-amd64
+          $app = Start-Process "$bundle/ticket-generator-gui.exe" -WorkingDirectory $bundle -PassThru
+          try {
+            $limit = (Get-Date).AddSeconds(25)
+            do {
+              Start-Sleep -Milliseconds 250
+              $app.Refresh()
+              if ($app.HasExited) { throw "Lab 2 exited before opening its window" }
+            } until ($app.MainWindowTitle -eq 'Экзаменационные билеты · Аврора' -or (Get-Date) -gt $limit)
+            if (!$app.MainWindowHandle -or $app.MainWindowTitle -ne 'Экзаменационные билеты · Аврора') {
+              throw "The Aurora WebView2 window did not open"
+            }
+          } finally {
+            if (!$app.HasExited) { Stop-Process -Id $app.Id }
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: lab2-windows-amd64
-          path: dist/lab2-windows-amd64/
+          path: |
+            dist/lab2-windows-amd64/ticket-generator-gui.exe
+            dist/lab2-windows-amd64/students.xlsx
+            dist/lab2-windows-amd64/tickets.docx
+            dist/lab2-windows-amd64/licenses/*.txt
