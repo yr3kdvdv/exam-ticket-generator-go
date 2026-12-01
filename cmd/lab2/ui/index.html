@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Экзаменационные билеты · Аврора</title>
+    <style>
+      /* FONTS */
+      /* AURORA_CSS */
+    </style>
+  </head>
+  <body>
+    <main class="win" id="win">
+      <div class="blobs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="grain" aria-hidden="true"></div>
+
+      <section class="act a1" id="selection" aria-label="Выдача билета">
+        <div class="hero">
+          <div class="eyebrow">Сессия · выдача</div>
+          <h1><span>Экзаменационный</span> <span>билет</span></h1>
+          <p class="lede">
+            Выберите группу, прокрутите барабан до студента и выдайте билет.
+          </p>
+          <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+            <defs>
+              <path
+                id="rp"
+                d="M60,60 m-46,0 a46,46 0 1,1 92,0 a46,46 0 1,1 -92,0"
+              />
+            </defs>
+            <text>
+              <textPath href="#rp">три вопроса · один билет · удачи ·</textPath>
+            </text>
+          </svg>
+        </div>
+        <div class="panel glass">
+          <div class="lab" id="lg"><span>Группа</span></div>
+          <div class="seg-scroll">
+            <div class="seg" role="radiogroup" aria-labelledby="lg">
+              <span class="pill" aria-hidden="true"></span>
+            </div>
+          </div>
+          <div class="lab" id="ls">
+            <span>Студент</span><span aria-hidden="true">крутите ↕</span>
+          </div>
+          <div class="wheel off">
+            <div class="lock" id="lock">Сначала выберите группу</div>
+            <ul
+              class="wl"
+              role="listbox"
+              tabindex="-1"
+              aria-disabled="true"
+              aria-labelledby="ls"
+            ></ul>
+          </div>
+          <button type="button" class="go" id="go" disabled>
+            Сгенерировать билет
+          </button>
+          <div class="hint" id="hint" role="status"></div>
+        </div>
+      </section>
+
+      <section
+        class="act a2"
+        id="result"
+        role="dialog"
+        aria-label="Экзаменационный билет"
+        aria-modal="true"
+        inert
+      >
+        <div class="sheet glass">
+          <div class="head">
+            <div>
+              <div class="no-lab">Ваш билет №</div>
+              <div class="num" id="number"></div>
+            </div>
+            <div class="who"><b id="wName"></b><span id="wGroup"></span></div>
+          </div>
+          <ol class="qs" id="qs" aria-label="Вопросы билета" tabindex="0"></ol>
+          <div class="foot">
+            <div class="saved">
+              <span class="ic"
+                ><svg viewBox="0 0 32 32" aria-hidden="true">
+                  <circle cx="16" cy="16" r="16" />
+                  <path d="M9 16.5l4.5 4.5L23 11.5" /></svg></span
+              ><span>Сохранено в <code>results.xlsx</code></span
+              ><span class="repeated" id="repeat" hidden>Выдан повторно</span>
+            </div>
+            <div class="foot-actions">
+              <span class="esc-hint">Esc — вернуться к выбору</span
+              ><button type="button" class="close" id="close">
+                Закрыть <kbd>Esc</kbd>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script>
+      /* AURORA_JS */
+    </script>
+  </body>
+</html>

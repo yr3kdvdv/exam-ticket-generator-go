@@ -2,9 +2,9 @@
 
 ## Лабораторная работа 2 — графический интерфейс
 
-Приложение [cmd/lab2](cmd/lab2/main.go) продолжает Лаб 1 для предмета **Proiectarea Sistemelor Informaționale**. Выберите группу, затем студента и нажмите «Сгенерировать билет». Появятся номер и три вопроса; результат сразу запишется в `results.xlsx`. Клавиша ESC закрывает окно билета и возвращает к выбору студента.
+Приложение [cmd/lab2](cmd/lab2/main.go) продолжает Лаб 1 для предмета **Proiectarea Sistemelor Informaționale**. Выберите группу, прокрутите барабан до студента и нажмите «Сгенерировать билет». Результат сразу записывается в `results.xlsx`, после чего открывается экран с номером и тремя вопросами. Клавиша Esc возвращает к выбору, сохраняя группу и студента.
 
-В графитовом интерфейсе слева расположены группа и студент, справа отображается билет с тремя вопросами. После сохранения в Excel под вопросами появляется подтверждение. Снимки окон получены в виртуальном окружении Fyne.
+«Аврора» использует анимированный фон, стеклянную панель и барабан студентов. Барабаном можно управлять колесом мыши, кликом или стрелками с клавиатуры. Шрифты Unbounded и Manrope встроены в приложение. Снимки получены из тестового запуска интерфейса в Chromium.
 
 ![Окно выбора группы и студента](docs/ui-selection.png)
 
@@ -20,9 +20,9 @@
 
 ### Windows без установки Go
 
-Скачайте [архив Лаб 2 для Windows x64](https://github.com/yr3kdvdv/exam-ticket-generator-go/releases/download/lab2-v1.2.0/lab2-windows-amd64-v1.2.0.zip). Распакуйте его целиком в одну папку и запустите двойным щелчком `ticket-generator-gui.exe`. Держите `students.xlsx` и `tickets.docx` рядом с `.exe`. Файл `results.xlsx` появится там же. Go устанавливать не нужно. Сборку можно также посмотреть на странице [Actions](https://github.com/yr3kdvdv/exam-ticket-generator-go/actions).
+Скачайте [архив Лаб 2 для Windows x64](https://github.com/yr3kdvdv/exam-ticket-generator-go/releases/download/lab2-v1.3.0/lab2-windows-amd64-v1.3.0.zip). Распакуйте его целиком в одну папку и запустите двойным щелчком `ticket-generator-gui.exe`. Держите `students.xlsx` и `tickets.docx` рядом с `.exe`. Файл `results.xlsx` появится там же. Go устанавливать не нужно. Если на компьютере отсутствует WebView2 Runtime, его можно скачать у [Microsoft](https://developer.microsoft.com/en-us/microsoft-edge/webview2/).
 
-Для разработки из исходников нужен Go 1.26+, C-компилятор и системные библиотеки Fyne. Из корня репозитория:
+Для разработки нужен Go 1.26+ и компилятор C/C++. Интерфейс работает во встроенном WebView: WebView2 в Windows, WebKit в macOS, GTK 3 и WebKitGTK 4.0 в Linux. Из корня репозитория:
 
 ```bash
 go run ./cmd/lab2
@@ -87,4 +87,14 @@ go vet ./...
 
 ### Автотесты Лаб 2
 
-`go test -count=1 -v ./internal/lab2 ./cmd/lab2` запускает тесты ядра и виртуального интерфейса Fyne. Автотесты проверяют смену и пустую группу, отсутствие входных файлов, закрытие по Esc и повторную выдачу по первой записи. Тест открывает Excel-журнал сразу после нажатия кнопки и сверяет номер билета, признак повтора и сохранность предыдущих строк. GitHub Actions запускает проверки при push и pull request. Для запуска и разбора тестов через Codex используйте [`$lab2-tests`](.agents/skills/lab2-tests/SKILL.md).
+Для юнит-тестов без сборки настольного окна задайте `CGO_ENABLED=0` и выполните `go test -count=1 -v ./internal/lab2 ./cmd/lab2`.
+
+Автотест интерфейса работает в Chromium и использует временные копии настоящих входных файлов. Он проверяет выбор группы и прокрутку барабана, три вопроса, возврат по Esc, повторную выдачу, отсутствие файлов и повтор сохранения после блокировки Excel.
+
+```bash
+npm ci --prefix cmd/lab2/ui
+npm exec --prefix cmd/lab2/ui -- playwright install chromium
+CGO_ENABLED=0 LAB2_BROWSER_TESTS=1 go test -count=1 -v ./cmd/lab2 -run '^TestAuroraBrowser$'
+```
+
+Команды приведены для Bash. В PowerShell задайте переменные через `$env:CGO_ENABLED = "0"` и `$env:LAB2_BROWSER_TESTS = "1"` перед `go test`. Для запуска и разбора проверок через Codex используйте [`$lab2-tests`](.agents/skills/lab2-tests/SKILL.md).
