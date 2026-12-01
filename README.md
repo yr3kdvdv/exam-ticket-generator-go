@@ -4,7 +4,7 @@
 
 Приложение [cmd/lab2](cmd/lab2/main.go) продолжает Лаб 1 для предмета **Proiectarea Sistemelor Informaționale**. Выберите группу, затем студента и нажмите «Сгенерировать билет». Появятся номер и три вопроса; результат сразу запишется в `results.xlsx`. Клавиша ESC закрывает окно билета и возвращает к выбору студента.
 
-Интерфейс оформлен в тёмной теме. Снимки окон получены в виртуальном окружении Fyne:
+В графитовом интерфейсе слева расположены группа и студент, справа отображается билет с тремя вопросами. После сохранения в Excel под вопросами появляется подтверждение. Снимки окон получены в виртуальном окружении Fyne.
 
 ![Окно выбора группы и студента](docs/ui-selection.png)
 
@@ -20,7 +20,7 @@
 
 ### Windows без установки Go
 
-Скачайте [архив Лаб 2 для Windows x64](https://github.com/yr3kdvdv/exam-ticket-generator-go/releases/download/lab2-v1.1.0/lab2-windows-amd64-v1.1.0.zip). Распакуйте его целиком в одну папку и запустите двойным щелчком `ticket-generator-gui.exe`. Файлы `students.xlsx` и `tickets.docx` должны остаться рядом с `.exe`; готовый `results.xlsx` появится там же. На компьютере пользователя Go устанавливать не нужно. Сборку можно также посмотреть на странице [Actions](https://github.com/yr3kdvdv/exam-ticket-generator-go/actions).
+Скачайте [архив Лаб 2 для Windows x64](https://github.com/yr3kdvdv/exam-ticket-generator-go/releases/download/lab2-v1.2.0/lab2-windows-amd64-v1.2.0.zip). Распакуйте его целиком в одну папку и запустите двойным щелчком `ticket-generator-gui.exe`. Держите `students.xlsx` и `tickets.docx` рядом с `.exe`. Файл `results.xlsx` появится там же. Go устанавливать не нужно. Сборку можно также посмотреть на странице [Actions](https://github.com/yr3kdvdv/exam-ticket-generator-go/actions).
 
 Для разработки из исходников нужен Go 1.26+, C-компилятор и системные библиотеки Fyne. Из корня репозитория:
 
@@ -56,7 +56,7 @@ go run . -file ./journal.xlsx
 
 ### Windows без установки Go
 
-1. Скачайте `ticket-generator-windows-amd64.zip` из [Releases](https://github.com/yr3kdvdv/exam-ticket-generator-go/releases).
+1. Скачайте [архив Лаб 1 для Windows x64](https://github.com/yr3kdvdv/exam-ticket-generator-go/releases/download/v1.0.0/ticket-generator-windows-amd64.zip).
 2. Распакуйте архив в отдельную папку.
 3. Откройте PowerShell в этой папке и выполните `.\ticket-generator.exe`.
 4. Введите фамилию и имя студента. После сохранения записи файл `journal.xlsx` появится в этой же папке.

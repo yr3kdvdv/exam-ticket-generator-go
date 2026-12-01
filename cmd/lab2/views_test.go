@@ -11,6 +11,7 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/test"
+	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 	"github.com/xuri/excelize/v2"
 
@@ -20,15 +21,18 @@ import (
 func TestViewsRender(t *testing.T) {
 	a := test.NewApp()
 	defer a.Quit()
-	a.Settings().SetTheme(&academicTheme{})
-	group := widget.NewSelect([]string{"SI-231", "SI-232"}, nil)
+	a.Settings().SetTheme(&graphiteTheme{})
+	group := widget.NewSelect([]string{"TI-221", "TI-222"}, nil)
 	group.PlaceHolder = "Выберите группу"
-	group.SetSelected("SI-231")
+	group.SetSelected("TI-221")
 	student := widget.NewSelect([]string{"Popescu Ana"}, nil)
 	student.PlaceHolder = "Выберите студента"
 	student.SetSelected("Popescu Ana")
-	generate := widget.NewButton("Сгенерировать билет", nil)
+	generate := widget.NewButtonWithIcon("Сгенерировать билет", theme.NavigateNextIcon(), nil)
 	generate.Importance = widget.HighImportance
+	generate.IconPlacement = widget.ButtonIconTrailingText
+	status := widget.NewLabel("Загружено билетов: 20")
+	status.Wrapping = fyne.TextWrapWord
 
 	views := []struct {
 		name string
@@ -37,19 +41,19 @@ func TestViewsRender(t *testing.T) {
 	}{
 		{
 			name: "selection",
-			size: fyne.NewSize(760, 675),
+			size: fyne.NewSize(1100, 640),
 			view: selectionView(
 				group,
 				student,
 				generate,
-				widget.NewLabel("20 билетов загружено  ·  запись в results.xlsx"),
+				status,
 			),
 		},
 		{
 			name: "result",
-			size: fyne.NewSize(650, 690),
+			size: fyne.NewSize(1100, 640),
 			view: resultView(
-				lab2.Result{Group: "SI-231", Student: lab2.Student{LastName: "Popescu", FirstName: "Ana"}, TicketNumber: 7},
+				lab2.Result{Group: "TI-221", Student: lab2.Student{LastName: "Popescu", FirstName: "Ana"}, TicketNumber: 7},
 				lab2.Ticket{Questions: [3]string{
 					"Explicați etapele analizei cerințelor pentru un sistem informațional.",
 					"Descrieți rolul diagramelor UML în proiectarea sistemului.",
